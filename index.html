@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Operating System</title>
+<meta name="theme-color" content="#13161B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OS">
+<link rel="manifest" id="appmanifest">
+<link rel="apple-touch-icon" id="appicon">
+<link rel="icon" id="favicon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#13161B; --surface:#1A1E25; --surface2:#21262F; --line:#2C323C;
+    --text:#E9E5DB; --muted:#969CA6; --faint:#6B7280;
+    --ember:#CC7A3B; --ember-dim:#7a4d28; --sage:#7E9C7F; --brick:#B5524A;
+    --gold:#D7B36B;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --sans:'IBM Plex Sans',system-ui,sans-serif;
+    --serif:'Newsreader',Georgia,serif;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; line-height:1.45;
+    min-height:100vh;
+  }
+  body.recovery{ --ember:var(--brick); --ember-dim:#5e2f2b; }
+  .wrap{max-width:760px; margin:0 auto; padding:0 18px 120px}
+  .ey{font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted)}
+  button{font-family:inherit; cursor:pointer}
+  input,textarea,select{font-family:inherit}
+
+  /* Topbar */
+  header.top{position:sticky; top:0; z-index:30; background:linear-gradient(180deg,var(--bg) 70%, transparent); padding:20px 18px 12px; max-width:760px; margin:0 auto}
+  .brand{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
+  .brand h1{font-family:var(--mono); font-weight:600; font-size:14px; letter-spacing:.22em; text-transform:uppercase; margin:0; color:var(--text)}
+  .brand .date{font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:.05em}
+  .savedot{display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--sage); margin-left:8px; opacity:0; transition:opacity .3s}
+  .savedot.on{opacity:1}
+
+  /* Gauge */
+  .gauge{margin-top:14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px}
+  .gauge .row{display:flex; align-items:center; justify-content:space-between; gap:14px}
+  .gauge .label{font-family:var(--mono); font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted)}
+  .seg{display:flex; gap:3px; margin-top:9px}
+  .seg i{flex:1; height:7px; border-radius:2px; background:var(--surface2); display:block}
+  .seg i.fill{background:var(--ember)}
+  .seg i.fill.ok{background:var(--sage)}
+  .gauge .nums{font-family:var(--mono); font-size:12px; color:var(--text)}
+  .gauge .nums b{color:var(--ember); font-weight:600}
+  .recbar{margin-top:12px; border:1px solid var(--ember-dim); background:rgba(181,82,74,.08); border-radius:var(--r); padding:11px 14px; display:none}
+  body.recovery .recbar{display:block}
+  .recbar .t{font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--brick)}
+  .recbar p{margin:5px 0 0; font-size:13px; color:var(--muted)}
+
+  /* Nav */
+  nav.tabs{position:fixed; bottom:0; left:0; right:0; z-index:40; background:rgba(19,22,27,.92); backdrop-filter:blur(8px); border-top:1px solid var(--line); display:flex; justify-content:center; gap:4px; padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  nav.tabs button{background:none; border:none; color:var(--muted); font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; padding:9px 16px; border-radius:8px}
+  nav.tabs button.active{color:var(--text); background:var(--surface2)}
+  nav.tabs button .ic{display:block; font-size:16px; margin-bottom:3px}
+
+  /* Sections / cards */
+  .section-h{display:flex; align-items:baseline; justify-content:space-between; margin:26px 0 12px}
+  .section-h .ey{color:var(--faint)}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:15px 16px; margin-bottom:11px}
+  .card.prio{border-left:2px solid var(--ember)}
+  .card .dom{font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--ember)}
+  .card.amb .dom{color:var(--sage)}
+  .card .annual{font-size:15px; font-weight:600; margin:3px 0 2px}
+  .card .weekly{font-size:13.5px; color:var(--text)}
+  .card .meta{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:7px}
+  .prio-flag{font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ember); border:1px solid var(--ember-dim); border-radius:20px; padding:2px 8px}
+
+  /* check item */
+  .chk{display:flex; align-items:flex-start; gap:11px; padding:9px 0; border-top:1px solid var(--line)}
+  .chk:first-child{border-top:none}
+  .box{flex:0 0 auto; width:20px; height:20px; border-radius:6px; border:1.5px solid var(--faint); background:transparent; margin-top:1px; display:grid; place-items:center; transition:all .15s}
+  .box.done{background:var(--sage); border-color:var(--sage)}
+  .box svg{width:12px; height:12px; opacity:0; stroke:#13161B; stroke-width:3}
+  .box.done svg{opacity:1}
+  .chk .lbl{flex:1; font-size:14px}
+  .chk.done .lbl{color:var(--muted); text-decoration:line-through; text-decoration-color:var(--faint)}
+  .chk .sub{font-family:var(--mono); font-size:10.5px; color:var(--faint); letter-spacing:.05em}
+  .agetag{font-family:var(--mono); font-size:9.5px; color:var(--brick); border:1px solid var(--ember-dim); border-radius:4px; padding:1px 5px; margin-left:6px}
+
+  /* buttons */
+  .btn{background:var(--surface2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 14px; font-size:13px; font-weight:500}
+  .btn:hover{border-color:var(--faint)}
+  .btn.ember{background:var(--ember); border-color:var(--ember); color:#16110b; font-weight:600}
+  .btn.ghost{background:none}
+  .btn.sm{padding:6px 11px; font-size:12px}
+  .btn.block{display:block; width:100%; text-align:center}
+  .fab{position:fixed; right:18px; bottom:84px; z-index:45; width:52px; height:52px; border-radius:50%; background:var(--ember); color:#16110b; border:none; font-size:26px; line-height:1; box-shadow:0 6px 20px rgba(0,0,0,.4)}
+
+  /* inputs */
+  label.fl{display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:16px 0 6px}
+  input.fi,textarea.fi,select.fi{width:100%; background:var(--surface2); border:1px solid var(--line); border-radius:8px; color:var(--text); padding:11px 12px; font-size:14px; resize:vertical}
+  input.fi:focus,textarea.fi:focus,select.fi:focus{outline:none; border-color:var(--ember)}
+  textarea.fi{min-height:64px}
+  .num{width:90px}
+
+  /* vision */
+  .vision{font-family:var(--serif); font-size:15px; line-height:1.65; color:#D8D2C6; background:var(--surface); border:1px solid var(--line); border-left:2px solid var(--gold); border-radius:var(--r); padding:16px 18px; margin-top:10px}
+  .vision .q{font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); display:block; margin-bottom:9px}
+
+  /* modal */
+  .scrim{position:fixed; inset:0; z-index:60; background:rgba(8,9,12,.66); display:none; align-items:flex-end; justify-content:center}
+  .scrim.on{display:flex}
+  .sheet{background:var(--surface); border:1px solid var(--line); border-radius:16px 16px 0 0; width:100%; max-width:760px; padding:20px 18px calc(26px + env(safe-area-inset-bottom)); max-height:88vh; overflow:auto}
+  .sheet h3{margin:0 0 4px; font-size:16px}
+  .sheet .eysub{margin-bottom:14px}
+  .seg-toggle{display:flex; gap:6px; margin:4px 0 4px}
+  .seg-toggle button{flex:1; background:var(--surface2); border:1px solid var(--line); border-radius:8px; color:var(--muted); padding:9px; font-size:12.5px; font-family:var(--mono); letter-spacing:.06em}
+  .seg-toggle button.on{background:var(--ember); border-color:var(--ember); color:#16110b}
+  .gate-note{font-size:12.5px; color:var(--muted); background:var(--surface2); border-radius:8px; padding:10px 12px; margin-top:6px}
+
+  .empty{color:var(--faint); font-size:13px; padding:14px 2px; font-style:italic}
+  .pillrow{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px}
+  .pill{font-family:var(--mono); font-size:11px; letter-spacing:.04em; padding:5px 10px; border-radius:20px; border:1px solid var(--line); color:var(--muted); background:var(--surface2)}
+  .pill.done{color:var(--sage); border-color:var(--ember-dim); text-decoration:line-through; text-decoration-color:var(--faint)}
+  .ms-chip{cursor:pointer}
+  .ms-chip.done{color:var(--sage)}
+  .hint{font-size:12px; color:var(--faint); margin-top:6px}
+  hr.div{border:none; border-top:1px solid var(--line); margin:18px 0}
+  .review-step{margin-bottom:4px}
+  .datafoot{display:flex; align-items:center; justify-content:space-between; margin-top:30px; padding-top:16px; border-top:1px solid var(--line)}
+  .datafoot .ey{color:var(--faint)}
+  @media (min-width:620px){ nav.tabs{max-width:340px; margin:0 auto 14px; border:1px solid var(--line); border-radius:14px; bottom:14px} .fab{bottom:90px} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Operating&nbsp;System<span class="savedot" id="savedot"></span></h1>
+    <span class="date" id="datestr"></span>
+  </div>
+  <div class="gauge" id="gauge"></div>
+  <div class="recbar">
+    <span class="t">Recovery week</span>
+    <p>Priorities only. One miss is fine — don't miss twice. Come back light.</p>
+  </div>
+</header>
+
+<main class="wrap" id="view"></main>
+
+<button class="fab" id="fab" aria-label="Capture">+</button>
+
+<nav class="tabs">
+  <button data-go="today" id="t-today"><span class="ic">◎</span>Today</button>
+  <button data-go="review" id="t-review"><span class="ic">↻</span>Review</button>
+  <button data-go="goals" id="t-goals"><span class="ic">◇</span>Goals</button>
+</nav>
+
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+
+<script>
+"use strict";
+const KEY = "life_os_state_v1";
+const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const uid = () => Math.random().toString(36).slice(2,9);
+const esc = s => (s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- seed ---------- */
+const DOMAINS = ["Faith","Family & Marriage","Friends & Social","Freedom","Mind & Charisma","Body","Home & Life-Admin"];
+function seed(){
+  return {
+    ui:{view:"today"},
+    recoveryMode:false,
+    thresholds:{todo:80, nn:75},
+    vision:`When I wake up and look in the mirror, I see a calm, collected, refined, charismatic man — the sum of the work I put into myself. I will own a successful company and design systems to live life to the fullest. I am a man of my word who doesn't shy from conflict, and loving to those closest to me. I take care of my body and my mind. I am a good husband to Lexi, doing it through God, and I take ownership of everything that happens to me.`,
+    goals:[
+      {id:"faith", domain:"Faith", priority:false, annual:"Finish the Bible", weekly:"Read 10 entries", tactic:"Read one entry", mantra:"", next:"Go to church a full month (July)", milestones:[{t:"Finish Old Testament",d:false},{t:"Finish New Testament",d:false},{t:"Join the Church",d:false}], finishLine:"Whole Bible read + church joined"},
+      {id:"family", domain:"Family & Marriage", priority:true, annual:"Rekindle family + be a good husband", weekly:"Good weekend with Dad in Pittsburgh", tactic:"Talk to family", mantra:"", next:"Schedule marriage therapy", milestones:[{t:"Solid relationships with all family",d:false},{t:"Memorable moment with each",d:false},{t:"They feel welcome anytime",d:false},{t:"Marriage therapy underway",d:false},{t:"2/2/2 cadence running",d:false}], finishLine:"Therapy underway + 2/2/2 cadence sustained the quarter"},
+      {id:"friends", domain:"Friends & Social", priority:false, annual:"Make at least 3 new friends", weekly:"Show up to one group / event", tactic:"One social initiation", mantra:"This life is a place of abundance — do not be afraid.", next:"Start hanging out with Meyer/Dom", milestones:[{t:"Join a club/group",d:false},{t:"Make one new friend",d:false},{t:"Make another",d:false},{t:"Host a party",d:false}], finishLine:"3 new friends + a party hosted"},
+      {id:"freedom", domain:"Freedom", priority:true, annual:"Excel at job, advance FOO, scale Shelving", weekly:"Revamp Shelving", tactic:"Daily review + one actionable step", mantra:"", next:"Finish Mom's cabinet, prep for racks", milestones:[{t:"Revamp & launch Shelving",d:false},{t:"Complete shed build",d:false},{t:"Scale Shelving to $3K/mo (hit → refining)",d:true},{t:"FOO 4.1 — 3-mo emergency fund",d:false}], finishLine:"FOO 4.3 done + landscaping ≥$2K/mo part-time"},
+      {id:"mind", domain:"Mind & Charisma", priority:true, annual:"No More Mr. Nice Guy + speaking", weekly:"Read NMMNG (physical copy)", tactic:"One speaking rep + journal", mantra:"", next:"Begin the 100-day speaking challenge", milestones:[{t:"Read NMMNG + write report",d:false},{t:"Journal daily",d:false},{t:"100-day speaking challenge",d:false},{t:"Read Deep Nutrition + apply",d:false}], finishLine:"Report written + 100 days of speaking logged"},
+      {id:"body", domain:"Body", priority:false, annual:"Learn BJJ / Boxing", weekly:"Train BJJ", tactic:"Train", mantra:"", next:"Commit to a monthly package", milestones:[{t:"Decide BJJ vs Boxing",d:true},{t:"Join a gym",d:false},{t:"Build full training schedule",d:false}], finishLine:"Training schedule running consistently"}
+    ],
+    todos:[
+      {id:uid(), text:"Shelf business revamp", done:false, age:0},
+      {id:uid(), text:"Finish Mom's cabinet", done:false, age:0},
+      {id:uid(), text:"Schedule marriage therapy", done:false, age:0},
+      {id:uid(), text:"Roll 401k", done:false, age:0},
+      {id:uid(), text:"Plan tattoo", done:false, age:1}
+    ],
+    projects:[
+      {id:uid(), text:"Backyard cleanup", next:"Price out fence panels", done:false},
+      {id:uid(), text:"Kitchen backsplash", next:"Pick tile", done:false},
+      {id:uid(), text:"Flush water heater", next:"Watch the how-to + set aside an hour", done:false},
+      {id:uid(), text:"Set up charity donations", next:"Choose the recurring amount", done:false},
+      {id:uid(), text:"Marriage: 2/2/2 planning", next:"Book the next date night", done:false}
+    ],
+    backlog:[
+      {id:uid(), domain:"Faith", text:"Spiritual retreat / camping trip"},
+      {id:uid(), domain:"Family & Marriage", text:"Month-long Europe trip with Lexi"},
+      {id:uid(), domain:"Friends & Social", text:"Host an annual party"},
+      {id:uid(), domain:"Mind & Charisma", text:"Start a podcast"},
+      {id:uid(), domain:"Mind & Charisma", text:"Learn guitar"},
+      {id:uid(), domain:"Body", text:"Run a 10K Spartan Race"},
+      {id:uid(), domain:"Freedom", text:"Launch Primitive Pantry (Phase 3 — after in→on transition)"}
+    ],
+    dailyChecks:{},
+    reviews:[],
+    nnRate:null
+  };
+}
+
+/* ---------- storage (browser localStorage) ---------- */
+let state = null;
+let memFallback = false;
+async function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ state = JSON.parse(raw); patch(); return; }
+  }catch(e){ memFallback = true; }
+  state = seed();
+  await save();
+}
+function patch(){
+  // backward-safety: ensure keys exist
+  const s = seed();
+  for(const k in s){ if(state[k]===undefined) state[k]=s[k]; }
+  if(!state.ui) state.ui={view:"today"};
+}
+let saveTimer=null;
+async function save(){
+  const dot=document.getElementById("savedot");
+  try{
+    localStorage.setItem(KEY, JSON.stringify(state));
+    if(dot){ dot.classList.add("on"); clearTimeout(saveTimer); saveTimer=setTimeout(()=>dot.classList.remove("on"),900); }
+  }catch(e){ memFallback=true; }
+}
+
+/* ---------- helpers ---------- */
+function activeFor(){ // goals shown today
+  const prio = state.goals.filter(g=>g.priority);
+  if(state.recoveryMode) return {prio, amb:[]};
+  return {prio, amb: state.goals.filter(g=>!g.priority)};
+}
+function todoStats(){
+  const t=state.todos.length, d=state.todos.filter(x=>x.done).length;
+  return {t, d, pct: t? Math.round(100*d/t):100};
+}
+function todayChecks(){
+  const k=todayStr();
+  if(!state.dailyChecks[k]) state.dailyChecks[k]={};
+  return state.dailyChecks[k];
+}
+
+/* ---------- render: gauge ---------- */
+function renderGauge(){
+  const st=todoStats();
+  const segs=10, filled=Math.round(st.pct/10);
+  const ok = st.pct>=state.thresholds.todo;
+  let bars=""; for(let i=0;i<segs;i++){ bars+=`<i class="${i<filled?('fill '+(ok?'ok':'')):''}"></i>`; }
+  const nn = state.nnRate==null ? "—" : state.nnRate+"%";
+  document.getElementById("gauge").innerHTML=`
+    <div class="row">
+      <span class="label">Week status</span>
+      <span class="nums"><b>${st.d}</b>/${st.t} to-dos · NN ${nn}</span>
+    </div>
+    <div class="seg">${bars}</div>
+    <div class="row" style="margin-top:9px">
+      <span class="label">Good week = ≥${state.thresholds.todo}% to-dos · ≥${state.thresholds.nn}% non-negotiables</span>
+    </div>`;
+}
+
+/* ---------- render: today ---------- */
+function checkRow(label, sub, done, onclick, extra=""){
+  return `<div class="chk ${done?'done':''}">
+    <button class="box ${done?'done':''}" data-act="${onclick}"><svg viewBox="0 0 24 24" fill="none"><polyline points="20 6 9 17 4 12"/></svg></button>
+    <div class="lbl">${esc(label)}${extra}${sub?`<div class="sub">${esc(sub)}</div>`:""}</div>
+  </div>`;
+}
+function viewToday(){
+  const {prio, amb}=activeFor();
+  const tc=todayChecks();
+  let h="";
+  h+=`<div class="section-h"><span class="ey">Priorities · today</span><span class="ey">${prio.length} active</span></div>`;
+  if(!prio.length){ h+=`<div class="card"><div class="empty">No priorities set. Open Goals and flag up to 3.</div></div>`; }
+  prio.forEach(g=>{
+    h+=`<div class="card prio">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="dom">${esc(g.domain)}</span><span class="prio-flag">Priority</span></div>
+      <div class="annual">${esc(g.annual)}</div>
+      <div class="weekly"><span class="ey" style="color:var(--faint)">This week</span> &nbsp;${esc(g.weekly||"—")}</div>
+      ${checkRow(g.tactic||"Daily tactic", "Daily tactic", !!tc["tac_"+g.id], "tac:"+g.id)}
+      <div class="meta">Next → ${esc(g.next||"—")}</div>
+    </div>`;
+  });
+
+  h+=`<div class="section-h"><span class="ey">This week · to-dos</span></div><div class="card">`;
+  if(!state.todos.length){ h+=`<div class="empty">Nothing queued. Tap + to add what this week needs.</div>`; }
+  state.todos.forEach(t=>{
+    const age = t.age>=2 ? `<span class="agetag">${t.age}w — diagnose</span>` : "";
+    h+=checkRow(t.text,"",t.done,"todo:"+t.id, age);
+  });
+  h+=`</div>`;
+
+  if(amb.length){
+    h+=`<div class="section-h"><span class="ey">Ambient · when capacity allows</span></div>`;
+    amb.forEach(g=>{
+      h+=`<div class="card amb">
+        <span class="dom">${esc(g.domain)}</span>
+        <div class="annual" style="font-size:14px">${esc(g.annual)}</div>
+        <div class="weekly" style="color:var(--muted)">${esc(g.weekly||"—")}</div>
+        ${checkRow(g.tactic||"Daily tactic","",!!tc["tac_"+g.id],"tac:"+g.id)}
+      </div>`;
+    });
+  }
+  return h;
+}
+
+/* ---------- render: review ---------- */
+function viewReview(){
+  const st=todoStats();
+  let h="";
+  h+=`<div class="section-h"><span class="ey">Weekly review · tactical</span></div>`;
+  h+=`<div class="card"><div class="meta" style="margin:0 0 4px">Run the six prompts. Saving rolls the week and decides recovery mode.</div></div>`;
+
+  h+=`<label class="fl">1 · What went well?</label><textarea class="fi" id="r_well"></textarea>`;
+  h+=`<label class="fl">2 · What didn't?</label><textarea class="fi" id="r_didnt"></textarea>`;
+  h+=`<label class="fl">3 · What system change prevents that miss recurring?</label><textarea class="fi" id="r_fix"></textarea>`;
+
+  h+=`<div class="section-h" style="margin-top:24px"><span class="ey">Project check-in</span></div><div class="card">`;
+  if(!state.projects.length){ h+=`<div class="empty">No open projects.</div>`; }
+  state.projects.forEach(p=>{
+    h+=`<div class="chk ${p.done?'done':''}">
+      <button class="box ${p.done?'done':''}" data-act="proj:${p.id}"><svg viewBox="0 0 24 24" fill="none"><polyline points="20 6 9 17 4 12"/></svg></button>
+      <div class="lbl">${esc(p.text)}<div class="sub">Next → <span contenteditable="true" data-projnext="${p.id}" style="color:var(--text);border-bottom:1px dashed var(--faint)">${esc(p.next||"set next action")}</span></div></div>
+    </div>`;
+  });
+  h+=`</div>`;
+
+  h+=`<label class="fl">4 · What's next? — set next week's to-dos</label>`;
+  h+=`<div class="card" id="nextlist">`;
+  state.todos.forEach(t=>{ h+=`<div class="chk"><div class="lbl" style="font-size:13.5px">${esc(t.text)} ${t.done?'<span class="sub" style="color:var(--sage)">done — clears</span>':'<span class="sub">carries over</span>'}</div><button class="btn sm ghost" data-act="deltodo:${t.id}">remove</button></div>`; });
+  h+=`<div style="display:flex;gap:8px;margin-top:10px"><input class="fi" id="newtodo" placeholder="Add a to-do for next week"><button class="btn sm" data-act="addtodo">Add</button></div>`;
+  h+=`</div>`;
+
+  h+=`<label class="fl">5 · Vision recalibrate — is the direction still aimed here?</label>`;
+  h+=`<div class="vision"><span class="q">North Star</span>${esc(state.vision)}</div>`;
+
+  h+=`<label class="fl">6 · Non-negotiable hit rate this week</label>`;
+  h+=`<div style="display:flex;align-items:center;gap:10px"><input class="fi num" id="r_nn" type="number" min="0" max="100" value="${state.nnRate??''}" placeholder="%"><span class="hint" style="margin:0">pull the number from your app</span></div>`;
+
+  h+=`<hr class="div"><button class="btn ember block" data-act="savereview">Save review &amp; roll the week</button>`;
+  h+=`<p class="hint" style="text-align:center">Week so far: ${st.d}/${st.t} to-dos (${st.pct}%). Good week needs ≥${state.thresholds.todo}% + ≥${state.thresholds.nn}% NN.</p>`;
+  return h;
+}
+
+/* ---------- render: goals ---------- */
+function viewGoals(){
+  let h="";
+  h+=`<div class="section-h"><span class="ey">Active goals</span><span class="ey">${state.goals.filter(g=>g.priority).length}/3 priorities</span></div>`;
+  state.goals.forEach(g=>{
+    h+=`<div class="card ${g.priority?'prio':''}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="dom">${esc(g.domain)}</span>
+        <button class="btn sm ${g.priority?'ember':'ghost'}" data-act="prio:${g.id}">${g.priority?'Priority':'Make priority'}</button>
+      </div>
+      <div class="annual">${esc(g.annual)}</div>
+      <label class="fl" style="margin-top:10px">Weekly goal</label>
+      <input class="fi" data-field="weekly:${g.id}" value="${esc(g.weekly)}">
+      <label class="fl">Daily tactic</label>
+      <input class="fi" data-field="tactic:${g.id}" value="${esc(g.tactic)}">
+      <label class="fl">Next action</label>
+      <input class="fi" data-field="next:${g.id}" value="${esc(g.next)}">
+      <div class="pillrow">`;
+    g.milestones.forEach((m,i)=>{ h+=`<span class="pill ms-chip ${m.d?'done':''}" data-act="ms:${g.id}:${i}">${esc(m.t)}</span>`; });
+    h+=`</div>
+      <div class="meta" style="margin-top:9px">Finish line · ${esc(g.finishLine||"—")}</div>
+    </div>`;
+  });
+
+  h+=`<div class="section-h" style="margin-top:26px"><span class="ey">Backlog</span><span class="ey">activation gate to go live</span></div>`;
+  h+=`<div class="card">`;
+  if(!state.backlog.length){ h+=`<div class="empty">Backlog empty.</div>`; }
+  state.backlog.forEach(b=>{
+    h+=`<div class="chk"><div class="lbl"><span class="dom" style="color:var(--sage)">${esc(b.domain)}</span><div style="font-size:14px;margin-top:2px">${esc(b.text)}</div></div><button class="btn sm" data-act="activate:${b.id}">Activate</button></div>`;
+  });
+  h+=`<div style="display:flex;gap:8px;margin-top:12px">
+        <input class="fi" id="bk_text" placeholder="New goal idea">
+        <button class="btn sm" data-act="addbacklog">Save</button>
+      </div>`;
+  h+=`</div>`;
+  return h;
+}
+
+/* ---------- master render ---------- */
+function render(){
+  document.body.classList.toggle("recovery", !!state.recoveryMode);
+  document.getElementById("datestr").textContent = new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+  renderGauge();
+  const v=state.ui.view;
+  ["today","review","goals"].forEach(t=>document.getElementById("t-"+t).classList.toggle("active",t===v));
+  const el=document.getElementById("view");
+  el.innerHTML = (v==="today"?viewToday() : v==="review"?viewReview() : viewGoals()) + dataFooter();
+  wire(el);
+}
+
+/* ---------- interactions ---------- */
+function wire(scope){
+  scope.querySelectorAll("[data-act]").forEach(b=>{
+    b.addEventListener("click", ()=>act(b.getAttribute("data-act")));
+  });
+  scope.querySelectorAll("[data-field]").forEach(inp=>{
+    inp.addEventListener("change", ()=>{
+      const [f,id]=inp.getAttribute("data-field").split(":");
+      const g=state.goals.find(x=>x.id===id); if(g){ g[f]=inp.value; save(); }
+    });
+  });
+  scope.querySelectorAll("[data-projnext]").forEach(sp=>{
+    sp.addEventListener("blur", ()=>{
+      const p=state.projects.find(x=>x.id===sp.getAttribute("data-projnext")); if(p){ p.next=sp.textContent.trim(); save(); }
+    });
+  });
+}
+function act(a){
+  const [cmd,arg,arg2]=a.split(":");
+  if(cmd==="tac"){ const tc=todayChecks(); tc["tac_"+arg]=!tc["tac_"+arg]; save(); render(); }
+  else if(cmd==="todo"){ const t=state.todos.find(x=>x.id===arg); if(t){t.done=!t.done; save(); render();} }
+  else if(cmd==="proj"){ const p=state.projects.find(x=>x.id===arg); if(p){p.done=!p.done; save(); render();} }
+  else if(cmd==="deltodo"){ state.todos=state.todos.filter(x=>x.id!==arg); save(); render(); }
+  else if(cmd==="addtodo"){ const i=document.getElementById("newtodo"); if(i&&i.value.trim()){ state.todos.push({id:uid(),text:i.value.trim(),done:false,age:0}); save(); render(); } }
+  else if(cmd==="prio"){ const g=state.goals.find(x=>x.id===arg); const count=state.goals.filter(x=>x.priority).length; if(g){ if(!g.priority && count>=3){ toast("3 priorities max — drop one first."); return;} g.priority=!g.priority; save(); render(); } }
+  else if(cmd==="ms"){ const g=state.goals.find(x=>x.id===arg); if(g&&g.milestones[arg2]){ g.milestones[arg2].d=!g.milestones[arg2].d; save(); render(); } }
+  else if(cmd==="addbacklog"){ const i=document.getElementById("bk_text"); if(i&&i.value.trim()){ openBacklogDomain(i.value.trim()); } }
+  else if(cmd==="activate"){ openGate(arg); }
+  else if(cmd==="savereview"){ saveReview(); }
+  else if(cmd==="backup"){ openBackup(); }
+  else if(cmd==="restore"){ openRestore(); }
+}
+
+/* ---------- review save ---------- */
+function saveReview(){
+  const get=id=>{const e=document.getElementById(id);return e?e.value:"";};
+  const nn = get("r_nn")===""? null : Math.max(0,Math.min(100,parseInt(get("r_nn"),10)||0));
+  const st=todoStats();
+  const badWeek = (st.pct < state.thresholds.todo) || (nn!=null && nn < state.thresholds.nn);
+  state.reviews.unshift({date:todayStr(), well:get("r_well"), didnt:get("r_didnt"), fix:get("r_fix"), nn, todoPct:st.pct, badWeek});
+  state.nnRate = nn;
+  // roll the week: clear done todos, age the rest, clear daily checks, clear done projects
+  state.todos = state.todos.filter(t=>!t.done).map(t=>({...t, age:(t.age||0)+1}));
+  state.projects = state.projects.filter(p=>!p.done);
+  state.dailyChecks={};
+  state.recoveryMode = badWeek;
+  save();
+  state.ui.view="today"; render();
+  toast(badWeek ? "Recovery week set — priorities only. Don't miss twice." : "Good week logged. Week rolled.");
+}
+
+/* ---------- capture sheet ---------- */
+const scrim=document.getElementById("scrim"), sheet=document.getElementById("sheet");
+function openSheet(html){ sheet.innerHTML=html; scrim.classList.add("on"); wire(sheet);
+  sheet.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeSheet));
+}
+function closeSheet(){ scrim.classList.remove("on"); }
+scrim.addEventListener("click",e=>{ if(e.target===scrim) closeSheet(); });
+
+document.getElementById("fab").addEventListener("click",()=>{
+  let opts = DOMAINS.map(d=>`<option>${d}</option>`).join("");
+  openSheet(`
+    <h3>Capture</h3>
+    <p class="ey eysub">Catch it now, sort it later.</p>
+    <div class="seg-toggle">
+      <button id="cap-task" class="on">To-do</button>
+      <button id="cap-goal">New goal</button>
+    </div>
+    <div id="cap-body">
+      <label class="fl">To-do</label>
+      <input class="fi" id="cap-text" placeholder="What needs doing?">
+    </div>
+    <div id="cap-goalfields" style="display:none">
+      <label class="fl">Domain</label>
+      <select class="fi" id="cap-domain">${opts}</select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn ghost" data-close style="flex:1">Cancel</button>
+      <button class="btn ember" id="cap-save" style="flex:2">Save</button>
+    </div>`);
+  let mode="task";
+  const bTask=document.getElementById("cap-task"), bGoal=document.getElementById("cap-goal");
+  const body=document.getElementById("cap-body"), gf=document.getElementById("cap-goalfields"), txt=document.getElementById("cap-text");
+  bTask.onclick=()=>{mode="task";bTask.classList.add("on");bGoal.classList.remove("on");gf.style.display="none";body.querySelector("label").textContent="To-do";txt.placeholder="What needs doing?";};
+  bGoal.onclick=()=>{mode="goal";bGoal.classList.add("on");bTask.classList.remove("on");gf.style.display="block";body.querySelector("label").textContent="Goal idea";txt.placeholder="The goal, in your words";};
+  document.getElementById("cap-save").onclick=()=>{
+    const val=txt.value.trim(); if(!val){closeSheet();return;}
+    if(mode==="task"){ state.todos.push({id:uid(),text:val,done:false,age:0}); toast("To-do captured."); }
+    else { state.backlog.push({id:uid(),domain:document.getElementById("cap-domain").value,text:val}); toast("Goal sent to backlog."); }
+    save(); closeSheet(); render();
+  };
+});
+
+function openBacklogDomain(text){
+  let opts = DOMAINS.map(d=>`<option>${d}</option>`).join("");
+  openSheet(`<h3>New backlog goal</h3><p class="ey eysub">Which domain does it belong to?</p>
+    <select class="fi" id="bk-domain">${opts}</select>
+    <div style="display:flex;gap:8px;margin-top:18px"><button class="btn ghost" data-close style="flex:1">Cancel</button><button class="btn ember" id="bk-save" style="flex:2">Save to backlog</button></div>`);
+  document.getElementById("bk-save").onclick=()=>{ state.backlog.push({id:uid(),domain:document.getElementById("bk-domain").value,text}); save(); closeSheet(); render(); toast("Saved to backlog."); };
+}
+
+/* ---------- activation gate ---------- */
+function openGate(id){
+  const b=state.backlog.find(x=>x.id===id); if(!b) return;
+  openSheet(`
+    <h3>Activation gate</h3>
+    <p class="ey eysub">${esc(b.domain)} · ${esc(b.text)}</p>
+    <div class="gate-note">A goal goes live only if it's a <b>behavior</b>, not a trait, and has an <b>observable finish line</b>. Can't write both? It stays in the backlog.</div>
+    <label class="fl">Behavior / weekly action (not a trait)</label>
+    <input class="fi" id="g-beh" placeholder="e.g. one speaking rep per day">
+    <label class="fl">Daily tactic</label>
+    <input class="fi" id="g-tac" placeholder="the checkable daily thing">
+    <label class="fl">Observable finish line</label>
+    <input class="fi" id="g-fin" placeholder="e.g. 100 days logged — not 'feel confident'">
+    <div style="display:flex;gap:8px;margin-top:18px">
+      <button class="btn ghost" data-close style="flex:1">Cancel</button>
+      <button class="btn ember" id="g-save" style="flex:2">Activate goal</button>
+    </div>`);
+  document.getElementById("g-save").onclick=()=>{
+    const beh=document.getElementById("g-beh").value.trim();
+    const fin=document.getElementById("g-fin").value.trim();
+    const tac=document.getElementById("g-tac").value.trim();
+    if(!beh||!fin){ toast("Both a behavior and a finish line are required."); return; }
+    state.goals.push({id:uid(),domain:b.domain,priority:false,annual:b.text,weekly:beh,tactic:tac||beh,mantra:"",next:"",milestones:[],finishLine:fin});
+    state.backlog=state.backlog.filter(x=>x.id!==id);
+    save(); closeSheet(); render(); toast("Goal activated.");
+  };
+}
+
+/* ---------- backup / restore ---------- */
+function dataFooter(){
+  return `<div class="datafoot"><span class="ey">Data</span><div style="display:flex;gap:8px"><button class="btn sm" data-act="backup">Back up</button><button class="btn sm ghost" data-act="restore">Restore</button></div></div>`;
+}
+function openBackup(){
+  const json = JSON.stringify(state);
+  openSheet(`
+    <h3>Back up your data</h3>
+    <p class="ey eysub">Copy this and keep it somewhere safe — Notes, or email it to yourself. Restore it anytime.</p>
+    <textarea class="fi" id="bk-json" readonly style="min-height:140px;font-family:var(--mono);font-size:11px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" id="bk-copy" style="flex:2">Copy</button>
+      <button class="btn ghost" id="bk-dl" style="flex:1">Download</button>
+    </div>
+    <button class="btn ghost block" data-close style="margin-top:10px">Done</button>`);
+  const ta=document.getElementById("bk-json"); ta.value=json;
+  document.getElementById("bk-copy").onclick=async()=>{
+    try{ await navigator.clipboard.writeText(json); toast("Backup copied."); }
+    catch(e){ ta.focus(); ta.select(); try{ document.execCommand("copy"); toast("Backup copied."); }catch(_){ toast("Select the text and copy it manually."); } }
+  };
+  document.getElementById("bk-dl").onclick=()=>{
+    try{
+      const blob=new Blob([json],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a"); a.href=url; a.download="life-os-backup-"+todayStr()+".json"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      toast("Download started.");
+    }catch(e){ toast("Download blocked here — use Copy instead."); }
+  };
+}
+function openRestore(){
+  openSheet(`
+    <h3>Restore from a backup</h3>
+    <p class="ey eysub">Paste a backup below. This replaces everything currently in the console.</p>
+    <textarea class="fi" id="rs-json" placeholder="Paste your backup text here" style="min-height:140px;font-family:var(--mono);font-size:11px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn ghost" data-close style="flex:1">Cancel</button>
+      <button class="btn ember" id="rs-load" style="flex:2">Replace &amp; load</button>
+    </div>`);
+  document.getElementById("rs-load").onclick=async()=>{
+    const v=document.getElementById("rs-json").value.trim();
+    if(!v){ toast("Nothing to restore."); return; }
+    try{
+      const obj=JSON.parse(v);
+      if(!obj || typeof obj!=="object" || !Array.isArray(obj.goals)){ throw new Error("bad"); }
+      state=obj; patch(); await save(); closeSheet(); render(); toast("Data restored.");
+    }catch(e){ toast("That doesn't look like a valid backup."); }
+  };
+}
+
+/* ---------- toast ---------- */
+let toastTimer=null;
+function toast(msg){
+  let t=document.getElementById("__toast");
+  if(!t){ t=document.createElement("div"); t.id="__toast"; t.style.cssText="position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:13px;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:88%;text-align:center"; document.body.appendChild(t); }
+  t.textContent=msg; t.style.opacity="1";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.style.opacity="0";},2600);
+}
+
+/* ---------- nav ---------- */
+document.querySelectorAll("nav.tabs [data-go]").forEach(b=>{
+  b.addEventListener("click",()=>{ state.ui.view=b.getAttribute("data-go"); save(); render(); window.scrollTo(0,0); });
+});
+
+/* ---------- pwa setup ---------- */
+function setupPWA(){
+  const ICON = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512'><rect width='512' height='512' rx='96' fill='#13161B'/><circle cx='256' cy='256' r='120' fill='none' stroke='#CC7A3B' stroke-width='20'/><circle cx='256' cy='256' r='34' fill='#CC7A3B'/></svg>");
+  const set=(id,href)=>{const el=document.getElementById(id); if(el) el.href=href;};
+  set("favicon",ICON); set("appicon",ICON);
+  try{
+    const manifest={name:"Operating System",short_name:"OS",display:"standalone",background_color:"#13161B",theme_color:"#13161B",start_url:".",icons:[{src:ICON,sizes:"512x512",type:"image/svg+xml",purpose:"any"}]};
+    set("appmanifest", URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"})));
+  }catch(e){}
+}
+
+/* ---------- boot ---------- */
+(async function(){
+  setupPWA();
+  await load();
+  render();
+  if(memFallback){ toast("Preview only — saving switches on once this is hosted in a browser."); }
+})();
+</script>
+</body>
+</html>
